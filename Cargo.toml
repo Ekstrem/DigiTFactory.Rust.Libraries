@@ -16,6 +16,7 @@ members = [
     "crates/dtf-crosscutting",
     "crates/dtf-dal",
     "crates/dtf-testing",
+    "crates/dtf-lints",
 ]
 
 [workspace.package]

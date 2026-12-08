@@ -1,0 +1,13 @@
+[package]
+name = "dtf-lints"
+description = "DTF Quality Gates for Rust: executable checks on Axum routers and workspace structure"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dev-dependencies]
+axum = "0.8"
+http-body-util = "0.1"
+tower = { version = "0.5", features = ["util"] }
