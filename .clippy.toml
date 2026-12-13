@@ -4,3 +4,9 @@
 disallowed-methods = [
     { path = "std::thread::sleep", reason = "Use tokio::time::sleep in async code" },
 ]
+
+# QG-603: no stubs in production code (analogue of NotImplementedException).
+disallowed-macros = [
+    { path = "std::todo", reason = "QG-603: no todo! stubs" },
+    { path = "std::unimplemented", reason = "QG-603: no unimplemented! stubs" },
+]
