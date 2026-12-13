@@ -183,6 +183,40 @@ mod tests {
         );
     }
 
+    /// QG-312: the stored version is `command.version` (the new aggregate
+    /// version), never the acted-on version and never `count+1`. A jump from
+    /// acted-on 10 to resulting 100 is a gap no count formula could produce,
+    /// so this is a strict regression against `GetEventCountAsync+1`.
+    #[test]
+    fn qg312_stores_command_version_not_acted_on_or_count() {
+        let mut changed = ValueObjectMap::new();
+        changed.insert(
+            "Name".to_owned(),
+            Box::new(Name {
+                value: "x".to_owned(),
+            }),
+        );
+        let event: DomainEventData<TestContext> = DomainEventData::new(
+            Uuid::parse_str("10000000-0000-0000-0000-000000000001").unwrap(),
+            10, // acted-on version
+            CommandToAggregate::commit(
+                Uuid::parse_str("20000000-0000-0000-0000-000000000002").unwrap(),
+                "Rename",
+                "@tester",
+                100, // resulting version = command.version
+            ),
+            changed,
+            DomainOperationResult::Success,
+            String::new(),
+        );
+
+        let entry = DomainEventEntry::from_event(&event, &serializer()).unwrap();
+
+        assert_eq!(entry.version, 100, "stored version must be command.version");
+        assert_ne!(entry.version, 10, "must not store the acted-on version");
+        assert_ne!(entry.version, 11, "must not compute count+1");
+    }
+
     #[test]
     fn mapping_rejects_unknown_result_and_vo_discriminator() {
         let mut entry = DomainEventEntry::from_event(&event(), &serializer()).unwrap();
