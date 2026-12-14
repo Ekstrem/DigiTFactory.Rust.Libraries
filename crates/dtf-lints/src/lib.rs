@@ -8,7 +8,7 @@ pub mod api;
 pub mod dependencies;
 pub mod structure;
 
-pub use api::{check_qg410, QG410Violation, RouteKind};
+pub use api::{check_qg401, check_qg402, check_qg410, QG410Violation, RouteKind};
 pub use dependencies::{check_qg001, check_qg107, check_qg502, Dependency};
 pub use structure::{check_qg618, check_qg619};
 

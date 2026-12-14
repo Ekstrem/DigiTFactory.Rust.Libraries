@@ -19,6 +19,8 @@ pub const COMMAND_PREFIX: &str = "/api/command";
 pub const QUERY_PREFIX: &str = "/api/query";
 /// Internal routes are exempt, mirroring the `Internal*Controller` exception.
 pub const INTERNAL_PREFIX: &str = "/api/internal";
+/// QG-402: canonical route prefix (optional, 🟡).
+pub const V1_PREFIX: &str = "/api/v1/";
 
 const HELP: &str =
     "https://github.com/Ekstrem/DigiTFactory.Libraries/blob/master/Docs/qg/05-api.md#qg-410";
@@ -154,6 +156,43 @@ fn normalize(path: &str) -> String {
     } else {
         trimmed.to_owned()
     }
+}
+
+/// QG-401: no PUT/DELETE/PATCH anywhere.
+pub fn check_qg401(routes: &[Route]) -> Vec<Finding> {
+    routes
+        .iter()
+        .filter(|r| {
+            matches!(
+                r.method.to_ascii_uppercase().as_str(),
+                "PUT" | "DELETE" | "PATCH"
+            )
+        })
+        .map(|r| {
+            Finding::new(
+                "QG-401",
+                "QG401_FORBIDDEN_METHOD",
+                format!("QG-401: method {} is forbidden on route '{}'", r.method, r.path),
+                "https://github.com/Ekstrem/DigiTFactory.Libraries/blob/master/Docs/qg/05-api.md#qg-401",
+            )
+        })
+        .collect()
+}
+
+/// QG-402: canonical prefix `/api/v1/` (🟡 optional).
+pub fn check_qg402(routes: &[Route]) -> Vec<Finding> {
+    routes
+        .iter()
+        .filter(|r| !r.path.starts_with(V1_PREFIX))
+        .map(|r| {
+            Finding::new(
+                "QG-402",
+                "QG402_MISSING_V1_PREFIX",
+                format!("QG-402: route '{}' lacks the canonical `{V1_PREFIX}` prefix", r.path),
+                "https://github.com/Ekstrem/DigiTFactory.Libraries/blob/master/Docs/qg/05-api.md#qg-402",
+            )
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -293,5 +332,42 @@ mod tests {
         ];
         let findings = check_qg410(&routes);
         assert_eq!(findings.len(), 8, "every /messages route must be reported");
+    }
+
+    #[test]
+    fn qg401_clean_routes_pass() {
+        let routes = [
+            post("/api/command/send"),
+            get("/api/query/inbox"),
+            get("/health"),
+        ];
+        assert!(check_qg401(&routes).is_empty());
+    }
+
+    #[test]
+    fn qg401_forbidden_methods_are_reported() {
+        let routes = [
+            raw("PUT", "/api/command/send"),
+            raw("DELETE", "/api/command/send"),
+            raw("PATCH", "/api/command/send"),
+            raw("PUT", "/api/query/inbox"),
+        ];
+        let findings = check_qg401(&routes);
+        assert_eq!(findings.len(), 4);
+        assert!(findings.iter().all(|f| f.rule == "QG-401"));
+    }
+
+    #[test]
+    fn qg402_v1_prefix_passes() {
+        let routes = [post("/api/v1/command/send"), get("/api/v1/query/inbox")];
+        assert!(check_qg402(&routes).is_empty());
+    }
+
+    #[test]
+    fn qg402_missing_v1_prefix_is_reported() {
+        let routes = [post("/api/command/send"), get("/api/query/inbox")];
+        let findings = check_qg402(&routes);
+        assert_eq!(findings.len(), 2);
+        assert!(findings.iter().all(|f| f.rule == "QG-402"));
     }
 }
