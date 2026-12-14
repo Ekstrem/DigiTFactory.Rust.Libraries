@@ -5,8 +5,10 @@
 //! the `edm-rust` skill refer to the same contract on both platforms.
 
 pub mod api;
+pub mod structure;
 
 pub use api::{check_qg410, QG410Violation, RouteKind};
+pub use structure::{check_qg618, check_qg619};
 
 /// One finding of a Quality Gate check.
 #[derive(Debug, Clone, PartialEq, Eq)]
